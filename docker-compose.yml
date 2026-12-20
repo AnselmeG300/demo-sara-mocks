@@ -1,0 +1,64 @@
+# Démo SARA : faux partenaires (CBS/Amplitude, GIMAC, Maviance), un WireMock devant chacun, et un front.
+# Toutes les données sont fictives.
+x-python: &python
+  image: python:3.12-slim
+  working_dir: /app
+  restart: unless-stopped
+
+services:
+  # --- Les "vrais" partenaires (ici des faux, pour la démo) ---
+  cbs:
+    <<: *python
+    command: python cbs.py
+    volumes: ["./partners:/app:ro"]
+  gimac:
+    <<: *python
+    command: python gimac.py
+    volumes: ["./partners:/app:ro"]
+  maviance:
+    <<: *python
+    command: python maviance.py
+    volumes: ["./partners:/app:ro"]
+
+  # --- Un WireMock devant chaque partenaire ---
+  wm-cbs:
+    image: wiremock/wiremock:3.9.1
+    ports: ["8081:8080"]
+    volumes: ["./wiremock/cbs:/home/wiremock"]
+    restart: unless-stopped
+  wm-gimac:
+    image: wiremock/wiremock:3.9.1
+    ports: ["8082:8080"]
+    volumes: ["./wiremock/gimac:/home/wiremock"]
+    restart: unless-stopped
+  wm-maviance:
+    image: wiremock/wiremock:3.9.1
+    ports: ["8083:8080"]
+    volumes: ["./wiremock/maviance:/home/wiremock"]
+    restart: unless-stopped
+
+  # --- Capture automatique et bascule réel / simulé ---
+  autocapture:
+    <<: *python
+    command: python autocapture.py
+    volumes: ["./autocapture:/app:ro", "./wiremock:/wiremock"]
+    ports: ["8090:8090"]
+    environment:
+      INTERVAL: "10"
+      PARTNERS: cbs,gimac,maviance
+    depends_on: [wm-cbs, wm-gimac, wm-maviance]
+
+  # --- Le front SARA de démonstration ---
+  front:
+    <<: *python
+    command: python app.py
+    volumes: ["./front:/app:ro"]
+    ports: ["8080:8080"]
+    environment:
+      CBS_URL: http://wm-cbs:8080
+      CBS_DIRECT: http://cbs:8000
+      GIMAC_URL: http://wm-gimac:8080
+      GIMAC_DIRECT: http://gimac:8000
+      MAVIANCE_URL: http://wm-maviance:8080
+      MAVIANCE_DIRECT: http://maviance:8000
+    depends_on: [wm-cbs, wm-gimac, wm-maviance]

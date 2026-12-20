@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARA, démo des partenaires simulés</title>
+<style>
+  :root {
+    --ink: #142033; --muted: #5b6b82; --line: #e3e8ef; --bg: #f4f6fa; --card: #ffffff;
+    --brand: #1d4ed8; --brand-ink: #ffffff;
+    --real: #0f8a5f; --real-bg: #e6f6ef;
+    --sim: #6d3fd6; --sim-bg: #efe9fd;
+    --down: #c2362f; --down-bg: #fdecea;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: #0f1b33; color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 14px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #3b82f6, #7c3aed);
+          display: grid; place-items: center; font-weight: 800; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  header .sub { color: #9fb0c8; font-size: 13px; margin-left: auto; }
+  main { padding: 20px 28px 28px; max-width: 1600px; margin: 0 auto; }
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+          display: flex; align-items: center; gap: 12px; transition: border-color .3s, background .3s; }
+  .tile .name { font-weight: 650; }
+  .tile .hint { color: var(--muted); font-size: 12.5px; }
+  .chip { margin-left: auto; font-size: 12.5px; font-weight: 650; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .m-real .chip { color: var(--real); background: var(--real-bg); } .m-real .dot { background: var(--real); }
+  .m-simulated .chip { color: var(--sim); background: var(--sim-bg); } .m-simulated .dot { background: var(--sim); }
+  .m-simulated { border-color: #cdbaf6; }
+  .m-wiremock_down .chip { color: var(--down); background: var(--down-bg); } .m-wiremock_down .dot { background: var(--down); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; }
+  .card h2 { font-size: 15.5px; margin: 0 0 2px; }
+  .card .what { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 14px; background: #fbfcfe; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 9px; background: var(--brand); color: var(--brand-ink);
+           font: inherit; font-weight: 650; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .result { margin-top: 14px; border-radius: 10px; padding: 12px 14px; font-size: 13.5px; min-height: 92px; background: #f8fafc; border: 1px dashed var(--line); color: var(--muted); }
+  .result.ok { background: var(--real-bg); border: 1px solid #bfe7d5; color: var(--ink); }
+  .result.err { background: var(--down-bg); border: 1px solid #f3c4c0; color: var(--ink); }
+  .result b { font-weight: 650; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .big { font-size: 20px; font-weight: 700; margin: 2px 0 6px; }
+  .journal { margin-top: 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
+  .journal-head { display: flex; align-items: center; }
+  .journal h2 { font-size: 15px; margin: 0; }
+  .journal .legend { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 8px; border-bottom: 1px solid #f0f3f7; }
+  td.path { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 12.5px; }
+  .pill { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; }
+  .p-real { color: var(--real); background: var(--real-bg); } .p-simulated { color: var(--sim); background: var(--sim-bg); }
+  .p-wiremock_down { color: var(--down); background: var(--down-bg); }
+  .st-ok { color: var(--real); font-weight: 650; } .st-ko { color: var(--down); font-weight: 650; }
+  tr.new td { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #fff7d6; } to { background: transparent; } }
+  .empty { color: var(--muted); padding: 10px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">S</div>
+  <h1>SARA &middot; démo des partenaires simulés</h1>
+  <div class="sub">CBS / Amplitude &middot; GIMAC &middot; Maviance, à travers WireMock</div>
+</header>
+<main>
+  <section class="status" id="status"></section>
+
+  <section class="grid">
+    <form class="card" id="f-cbs">
+      <h2>Consulter un client</h2>
+      <div class="what">CBS / Amplitude : jeton OAuth, puis fiche client</div>
+      <label for="cid">Numéro client</label>
+      <input id="cid" name="id" value="193">
+      <button>Consulter</button>
+      <div class="result" id="r-cbs">Le résultat s'affiche ici.</div>
+    </form>
+
+    <form class="card" id="f-gimac">
+      <h2>Virement interopérable</h2>
+      <div class="what">GIMAC : jeton OAuth, virement, suivi du statut</div>
+      <div class="row">
+        <div><label for="wallet">Wallet destinataire</label><input id="wallet" name="wallet" value="237699000204"></div>
+        <div><label for="inst">Institution</label>
+          <select id="inst" name="institution"><option>EXPRESS UNION</option><option>MTN MOMO</option><option>ORANGE MONEY</option></select></div>
+      </div>
+      <label for="amt">Montant (XAF)</label>
+      <input id="amt" name="amount" value="25000">
+      <button>Envoyer</button>
+      <div class="result" id="r-gimac">Le résultat s'affiche ici.</div>
+    </form>
+
+    <form class="card" id="f-maviance">
+      <h2>Paiement de facture</h2>
+      <div class="what">Maviance : devis, paiement, vérification</div>
+      <div class="row">
+        <div><label for="svc">Service</label>
+          <select id="svc" name="service"><option value="ENEO-POSTPAID">ENEO électricité</option><option value="CDE-WATER">CDE eau</option><option value="CANAL-PLUS">Canal+</option></select></div>
+        <div><label for="contract">N° de contrat</label><input id="contract" name="contract" value="200345678"></div>
+      </div>
+      <div class="row">
+        <div><label for="phone">Téléphone</label><input id="phone" name="phone" value="237600000193"></div>
+        <div><label for="bamt">Montant (XAF)</label><input id="bamt" name="amount" value="18500"></div>
+      </div>
+      <button>Payer</button>
+      <div class="result" id="r-maviance">Le résultat s'affiche ici.</div>
+    </form>
+  </section>
+
+  <section class="journal">
+    <div class="journal-head">
+      <h2>Journal des appels</h2>
+      <div class="legend">Chaque appel passe par WireMock : la colonne « Servi par » indique qui a répondu</div>
+    </div>
+    <table>
+      <thead><tr><th>Heure</th><th>Partenaire</th><th>Requête</th><th>Statut</th><th>Durée</th><th>Servi par</th></tr></thead>
+      <tbody id="log"><tr><td colspan="6" class="empty">Aucun appel pour l'instant.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const MODE_TEXT = { real: "Réel", simulated: "Simulé par WireMock", wiremock_down: "WireMock arrêté" };
+const MODE_HINT = { real: "le vrai service répond (WireMock relaie)", simulated: "le vrai service est coupé, WireMock rejoue",
+                    wiremock_down: "aucun appel possible" };
+const fmt = n => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function refreshStatus() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    document.getElementById("status").innerHTML = Object.values(s).map(p => `
+      <div class="tile m-${p.mode}"><span class="dot"></span>
+        <div><div class="name">${esc(p.label)}</div><div class="hint">${MODE_HINT[p.mode]}</div></div>
+        <span class="chip">${MODE_TEXT[p.mode]}</span></div>`).join("");
+  } catch (e) {}
+}
+
+let seen = 0;
+async function refreshLog() {
+  try {
+    const rows = await (await fetch("/api/log")).json();
+    const body = document.getElementById("log");
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">Aucun appel pour l\'instant.</td></tr>'; seen = 0; return; }
+    const fresh = rows.length - seen;
+    body.innerHTML = rows.slice(0, 7).map((r, i) => `
+      <tr class="${i < fresh ? "new" : ""}"><td>${r.time}</td><td>${esc(r.partner)}</td>
+      <td class="path">${r.method} ${esc(r.path)}</td>
+      <td class="${r.status >= 200 && r.status < 300 ? "st-ok" : "st-ko"}">${r.status || "erreur"}</td>
+      <td>${r.ms} ms</td><td><span class="pill p-${r.mode}">${MODE_TEXT[r.mode]}</span></td></tr>`).join("");
+    seen = rows.length;
+  } catch (e) {}
+}
+
+function show(id, ok, html) {
+  const el = document.getElementById(id);
+  el.className = "result " + (ok ? "ok" : "err");
+  el.innerHTML = html;
+}
+
+async function post(url, data) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  return { ok: r.ok, body: await r.json() };
+}
+
+function errText(b) {
+  const d = b.detail || b;
+  return `<b>Échec (${esc(b.status ?? "")})</b><br>${esc(d.error || d.devMsg || d.message || JSON.stringify(d))}`;
+}
+
+function bind(formId, url, render, resultId) {
+  const f = document.getElementById(formId);
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const btn = f.querySelector("button"); btn.disabled = true;
+    show(resultId, true, "Appel en cours…"); document.getElementById(resultId).className = "result";
+    const { ok, body } = await post(url, Object.fromEntries(new FormData(f)));
+    show(resultId, ok, ok ? render(body) : errText(body));
+    btn.disabled = false; refreshLog();
+  });
+}
+
+bind("f-cbs", "/api/customer", c => `
+  <div class="big">${esc(c.name)}</div>
+  <div class="kv"><span>Téléphone</span><span>${esc(c.phone)}</span><span>Agence</span><span>${esc(c.agency)}</span>
+  ${c.accounts.map(a => `<span>Compte</span><span>${esc(a.number)} : <b>${fmt(a.balance)} ${a.currency}</b></span>`).join("")}</div>`, "r-cbs");
+
+bind("f-gimac", "/api/transfer", t => `
+  <div class="big">${fmt(t.amount)} XAF envoyés</div>
+  <div class="kv"><span>Référence</span><span><b>${esc(t.reference)}</b></span><span>Vers</span><span>${esc(t.receiverWallet)} (${esc(t.receiverInstitution)})</span>
+  <span>Statut</span><span><b>${esc(t.finalState)}</b></span></div>`, "r-gimac");
+
+bind("f-maviance", "/api/bill", p => `
+  <div class="big">Facture payée</div>
+  <div class="kv"><span>N° de transaction</span><span><b>${esc(p.ptn)}</b></span><span>Reçu</span><span>${esc(p.receiptNumber)}</span>
+  <span>Frais</span><span>${fmt(p.fees)} XAF</span><span>Vérifié</span><span>${p.verified ? "oui" : "non"}</span></div>`, "r-maviance");
+
+refreshStatus(); refreshLog();
+setInterval(refreshStatus, 2000); setInterval(refreshLog, 1500);
+</script>
+</body>
+</html>

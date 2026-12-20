@@ -1,0 +1,13 @@
+{
+  "name": "Scénario : le CBS renvoie une fiche modifiée pour le client 311 (solde à 5 000 000)",
+  "priority": 1,
+  "request": { "method": "GET", "urlPath": "/rest/customers/v1/311" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "customerId": "311", "name": "Mireille Demo", "phone": "+237 6 00 00 03 11", "agency": "00001 Douala Akwa",
+      "accounts": [ { "number": "10005 00001 00000311 01", "currency": "XAF", "balance": 5000000.00 } ]
+    }
+  }
+}

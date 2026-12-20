@@ -1,0 +1,11 @@
+{
+  "name": "Scénario : Maviance répond lentement (4 secondes)",
+  "priority": 1,
+  "request": { "method": "GET", "urlPath": "/s3p/v2/ping" },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 4000,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "time": "2026-12-20T10:00:00+01:00", "version": "3.0.0", "key": "DEMO" }
+  }
+}

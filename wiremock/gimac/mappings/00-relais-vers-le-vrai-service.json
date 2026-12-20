@@ -1,0 +1,11 @@
+{
+  "name": "Relais vers le vrai service gimac (priorité 2 si disponible, 10 sinon : géré par autocapture)",
+  "priority": 2,
+  "request": {
+    "method": "ANY",
+    "urlPattern": ".*"
+  },
+  "response": {
+    "proxyBaseUrl": "http://gimac:8000"
+  }
+}

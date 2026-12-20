@@ -1,0 +1,10 @@
+{
+  "name": "Scénario : GIMAC refuse les virements (service indisponible)",
+  "priority": 1,
+  "request": { "method": "POST", "urlPath": "/stdendpointfacade/v1/external/transfers" },
+  "response": {
+    "status": 503,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "error": "GIMAC temporairement indisponible, réessayez plus tard" }
+  }
+}
