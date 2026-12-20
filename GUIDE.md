@@ -28,7 +28,17 @@ La page **« Sur quoi joue-t-on ? »** (http://IP_DU_SERVEUR:8090) affiche en di
 « WireMock arrêté » (rouge), avec la disponibilité du partenaire, le nombre de réponses enregistrées et l'heure
 de la dernière capture.
 
-Ordre de priorité dans WireMock : scénarios (1), relais si le partenaire répond (2), réponses enregistrées (5),
+**Tokens (access et refresh).** WireMock ne vérifie jamais un token. En mode réel, il transmet l'en-tête
+`Authorization` et c'est le partenaire qui vérifie. En mode simulé :
+- les demandes de token (`/oauth/token`) ne sont jamais enregistrées (elles contiendraient de vrais secrets) ;
+  le fichier `01-token-fictif.json` (CBS et GIMAC) répond à toute demande, refresh compris, avec un token
+  fictif valable un an ;
+- `02-sans-token-401.json` renvoie 401 quand l'en-tête `Authorization` est absent, pour tester ce cas ;
+- un token présent, même faux ou expiré, est accepté : les réponses enregistrées ne regardent pas les en-têtes.
+- Maviance (S3P) signe ses appels par HMAC : cette signature n'est pas simulée.
+Ces fichiers 01- et 02- ne sont ni remplacés par la capture ni effacés par `reinitialiser`.
+
+Ordre de priorité dans WireMock : scénarios (1), relais si le partenaire répond (2), 401 sans token (4), réponses enregistrées (5), token fictif (6),
 relais si le partenaire est indisponible (10).
 
 ## Étape 0 : prérequis

@@ -75,7 +75,7 @@ class Partner:
         want = UP if up else DOWN
         st = STATE.setdefault(self.name, {"captured": 0, "last": "-"})
         st.update(partner_up=up, wm_up=wm_up, checked=time.strftime("%H:%M:%S"),
-                  recorded=len([f for f in self.dir.glob("*.json") if not f.name.startswith(("00-", "99-"))]),
+                  recorded=len([f for f in self.dir.glob("*.json") if not f.name.startswith(("00-", "01-", "02-", "99-"))]),
                   scenarios=[f.name[12:-5] for f in self.dir.glob("99-scenario-*.json")])
         stub = json.loads(self.relay.read_text())
         if stub.get("priority") != want:
@@ -95,11 +95,13 @@ class Partner:
             if not proxied or status == 0 or status >= 500:
                 continue                       # pas relayé, échec réseau ou 5xx : ignoré
             rq = ev["request"]
+            if "/oauth/token" in rq["url"]:
+                continue                       # tokens jamais enregistrés (secrets) : stub 01-token-fictif.json
             sig = (rq["method"], rq["url"], body_key(rq.get("body", "")))
             keep[sig] = ev["id"]               # pour une même requête, on garde l'appel le plus récent
         if keep:
             for f in self.dir.glob("*.json"):
-                if f.name.startswith(("00-", "99-")):
+                if f.name.startswith(("00-", "01-", "02-", "99-")):
                     continue
                 try:
                     if stub_signature(json.loads(f.read_text())) in keep:
@@ -137,7 +139,7 @@ main{max-width:1200px;margin:0 auto;padding:24px 28px}
 </style></head><body>
 <header>Sur quoi joue-t-on ?<span>partenaire réel ou WireMock, mis à jour toutes les 3 secondes</span></header>
 <main><div id="b" class="banner"></div><div class="grid" id="g"></div>
-<div class="foot">Priorités WireMock : scénarios (1) &gt; relais si le partenaire répond (2) &gt; réponses enregistrées (5) &gt; relais si indisponible (10). Les 5xx ne sont jamais enregistrés.</div></main>
+<div class="foot">Priorités WireMock : scénarios (1) &gt; relais si le partenaire répond (2) &gt; 401 sans token (4) &gt; réponses enregistrées (5) &gt; token fictif (6) &gt; relais si indisponible (10). Les 5xx ne sont jamais enregistrés.</div></main>
 <script>
 const L={cbs:"CBS / Amplitude",gimac:"GIMAC",maviance:"Maviance"};
 async function r(){try{const d=await (await fetch("api/state")).json();

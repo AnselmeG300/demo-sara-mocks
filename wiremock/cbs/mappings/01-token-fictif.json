@@ -1,0 +1,14 @@
+{
+  "priority": 6,
+  "request": { "method": "POST", "urlPathPattern": ".*/oauth/token" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "access_token": "token-fictif-wiremock",
+      "refresh_token": "refresh-fictif-wiremock",
+      "token_type": "Bearer",
+      "expires_in": 31536000
+    }
+  }
+}

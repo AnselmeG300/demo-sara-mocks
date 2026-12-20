@@ -1,0 +1,13 @@
+{
+  "priority": 4,
+  "request": {
+    "method": "ANY",
+    "urlPathPattern": "^(?!.*/oauth/token).*",
+    "headers": { "Authorization": { "absent": true } }
+  },
+  "response": {
+    "status": 401,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "error": "invalid_token", "error_description": "Simulé par WireMock : en-tête Authorization absent" }
+  }
+}

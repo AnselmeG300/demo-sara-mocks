@@ -53,7 +53,7 @@ case "$cmd" in
       wm -X POST "http://localhost:${PORT[$p]}/__admin/recordings/snapshot" -H 'Content-Type: application/json' \
         -d '{"persist": true, "repeatsAsScenarios": false, "outputFormat": "IDS"}' >/dev/null
       wm -X DELETE "http://localhost:${PORT[$p]}/__admin/requests" >/dev/null
-      ok "$p : $(ls wiremock/$p/mappings | grep -vc '^00-') fichier(s) de réponse dans wiremock/$p/mappings"
+      ok "$p : $(ls wiremock/$p/mappings | grep -vc '^0[012]-') fichier(s) de réponse dans wiremock/$p/mappings"
     done
     ;;
   couper)
@@ -79,7 +79,7 @@ case "$cmd" in
     ;;
   reinitialiser)
     for p in "${ALL[@]}"; do
-      find wiremock/$p/mappings -type f ! -name '00-*' -delete
+      find wiremock/$p/mappings -type f ! -name '00-*' ! -name '01-*' ! -name '02-*' -delete
       find wiremock/$p/__files -type f ! -name '.gitkeep' -delete
       wm -X POST "http://localhost:${PORT[$p]}/__admin/mappings/reset" >/dev/null || true
       wm -X DELETE "http://localhost:${PORT[$p]}/__admin/requests" >/dev/null || true
